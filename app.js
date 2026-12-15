@@ -80,7 +80,9 @@
     // 상단 띠 오른쪽 문구, 카테고리 바, 헤더 추천 배너
     $("#gnbUtil").textContent = `${D.meta.year} 결과보고서 · ${D.meta.subtitle}`;
     const lnb = $("#lnbList");
-    (D.lnb || []).forEach((l) => lnb.appendChild(el("li", null, el("a", { href: l.href, class: l.accent ? "is-accent" : null }, l.label))));
+    (D.lnb || []).forEach((l) => lnb.appendChild(el("li", null, el("a", { href: l.href, class: l.pill ? "is-pill" : l.accent ? "is-accent" : null }, [
+      l.pill ? el("span", { class: "pill-dot", "aria-hidden": "true" }) : null, l.label
+    ]))));
     $("#lnbSide").textContent = `회원 ${D.members.length}명 · 프로그램 ${D.programs.length}개`;
     const fp = programById(D.home.featuredLesson);
     const promo = $("#headerPromo");
@@ -96,9 +98,9 @@
     const ul = $("#mainNav");
     D.nav.forEach((n) => {
       ul.appendChild(el("li", { role: "presentation" }, el("a", {
-        class: "tab", href: `#${n.id}`, role: "tab", "data-view": n.id,
+        class: `tab${n.badge ? " tab--badge" : ""}`, href: `#${n.id}`, role: "tab", "data-view": n.id,
         "aria-controls": `view-${n.id}`, "aria-selected": "false"
-      }, n.label)));
+      }, [n.label, n.badge ? el("span", { class: "tab-badge", "aria-hidden": "true" }, n.badge) : null])));
     });
   }
 
@@ -721,6 +723,366 @@
     });
   }
 
+
+  /* =========================================================
+   * 연구회가 개발한 웹앱 (외부 링크 · 맛보기 · QR · 링크 복사)
+   * ========================================================= */
+  const APPS = (D.webApps && D.webApps.items) || [];
+  const appById = (id) => APPS.find((a) => a.id === id);
+  const FONT = "Pretendard Variable, Pretendard, Noto Sans KR, sans-serif";
+
+  // 앱 아이콘 (장식용 SVG)
+  function appIcon(id, size = 56) {
+    const svg = {
+      pilsa: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" focusable="false">
+        <rect width="64" height="64" rx="16" fill="#F6F5F0"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="15.25" fill="none" stroke="#E2DFD4" stroke-width="1.5"/>
+        <rect x="10" y="10" width="36" height="36" rx="3" fill="#fff" stroke="#4C6B4B" stroke-width="2.2"/>
+        <path d="M28 11v34M11 28h34" stroke="#4C6B4B" stroke-width="1.3" stroke-dasharray="2.4 2.4" opacity=".4"/>
+        <text x="28" y="36.6" text-anchor="middle" font-size="23" font-weight="800" fill="#4C6B4B" font-family="${FONT}">가</text>
+        <g transform="translate(40 40) rotate(-45)"><path d="M0 0l-4 8h8z" fill="#F6D7A7"/><path d="M0 0l-1.6 3.2h3.2z" fill="#1F2421"/><rect x="-4" y="8" width="8" height="13" fill="#F08A24"/><rect x="-4" y="21" width="8" height="2.2" fill="#C9D3CD"/><rect x="-4" y="23.2" width="8" height="3.8" rx="1.2" fill="#F4A7A0"/></g>
+      </svg>`,
+      quiz: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" focusable="false">
+        <rect width="64" height="64" rx="16" fill="#405E44"/>
+        <path d="M14 11h36a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H27l-8 7v-7h-5a6 6 0 0 1-6-6V17a6 6 0 0 1 6-6z" fill="#FBF7EC"/>
+        <text x="32" y="34.5" text-anchor="middle" font-size="19" font-weight="800" fill="#405E44" font-family="${FONT}">맞춤</text>
+        <circle cx="48" cy="47" r="10" fill="#DDAC46" stroke="#405E44" stroke-width="2.5"/>
+        <path d="M43.6 47.2l3 3 5.6-6.2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`
+    }[id];
+    const s = el("span", { class: "app-icon" });
+    s.innerHTML = svg || "";
+    return s;
+  }
+  const shortHost = (url) => { try { const u = new URL(url); return `${u.host}${u.pathname.replace(/\/$/, "")}`; } catch (e) { return url; } };
+
+  // 바로 시작 버튼 (새 창)
+  function launchBtn(app, label = "바로 시작하기", extra = "") {
+    return el("a", { class: `app-btn app-btn--launch ${extra}`.trim(), href: app.url, target: "_blank", rel: "noopener" }, [
+      el("span", null, label), el("span", { class: "sr-only" }, " (새 창에서 열림)")
+    ]);
+  }
+  function copyBtn(app) {
+    return el("button", { class: "app-btn app-btn--line", type: "button", onclick: () => copyLink(app) }, [iconSvg("link"), el("span", null, "링크 복사")]);
+  }
+  function qrBtn(app) {
+    return el("button", { class: "app-btn app-btn--line app-btn--qr", type: "button", onclick: (e) => openQr(app, e.currentTarget) }, [iconSvg("qr"), el("span", null, "QR 크게 보기")]);
+  }
+  function iconSvg(name) {
+    const paths = {
+      link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+      qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>',
+      speaker: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'
+    };
+    const s = el("span", { class: "ico", "aria-hidden": "true" });
+    s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ""}</svg>`;
+    return s;
+  }
+
+  // 알림
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("is-on"), 2800);
+  }
+  async function copyLink(app) {
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(app.url); ok = true; }
+    } catch (e) { ok = false; }
+    if (!ok) {
+      const ta = el("textarea", { readonly: true, style: "position:fixed;left:-9999px;top:0;opacity:0" });
+      ta.value = app.url; document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    toast(ok ? `‘${app.name}’ 주소를 복사했어요. 학생들에게 보내 주세요.` : `주소: ${app.url}`);
+  }
+
+  // QR 크게 보기 (교실 화면에 띄우기)
+  let qrOpener = null;
+  function openQr(app, from) {
+    const dlg = $("#qrDialog");
+    if (!dlg || typeof dlg.showModal !== "function") { window.open(app.url, "_blank", "noopener"); return; }
+    qrOpener = from || null;
+    $("#qrTitle").textContent = app.name;
+    const img = $("#qrImg"); img.src = app.qr; img.alt = `${app.name} 바로가기 QR 코드`;
+    $("#qrUrl").textContent = shortHost(app.url);
+    $("#qrOpen").href = app.url;
+    dlg.showModal();
+  }
+  function initQrDialog() {
+    const dlg = $("#qrDialog");
+    if (!dlg) return;
+    $("#qrClose").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => { if (qrOpener) qrOpener.focus(); });
+  }
+
+  // 홈: 웹앱 바로 실행 카드
+  function renderHomeApps() {
+    const news = $("#heroNews");
+    if (news && APPS.length) appendChildren(news, [
+      el("span", { class: "new-badge" }, "NEW"),
+      el("span", null, `연구회가 만든 웹앱 ${APPS.length}종을 만나 보세요`),
+      el("span", { class: "arrow", "aria-hidden": "true" }, "→")
+    ]);
+    const grid = $("#homeApps");
+    if (!grid) return;
+    APPS.forEach((app, i) => grid.appendChild(el("article", { class: `app-card app-card--${app.id} reveal`, style: `--d:${i}` }, [
+      el("a", { class: "app-card-shot", href: app.url, target: "_blank", rel: "noopener", tabindex: "-1", "aria-hidden": "true" }, [
+        el("span", { class: "browser" }, [
+          el("span", { class: "browser-bar" }, [el("i"), el("i"), el("i"), el("span", { class: "browser-url" }, shortHost(app.url))]),
+          safeImg(app.shotDesktop, "")
+        ])
+      ]),
+      el("div", { class: "app-card-body" }, [
+        el("div", { class: "app-card-title" }, [
+          appIcon(app.id, 52),
+          el("div", null, [
+            el("p", { class: "app-card-cat" }, `APP ${app.no} · ${app.category}`),
+            el("h3", { class: "app-card-name" }, app.name)
+          ])
+        ]),
+        el("p", { class: "app-card-tagline" }, app.tagline),
+        el("ul", { class: "app-chips" }, [app.target, "무료", "로그인 없음"].map((c) => el("li", null, c))),
+        el("div", { class: "app-card-actions" }, [
+          launchBtn(app),
+          el("a", { class: "app-btn app-btn--ghost", href: `#apps/${app.id}` }, "사용법 · 맛보기")
+        ])
+      ])
+    ])));
+  }
+
+  // 웹앱 화면
+  function renderApps() {
+    const W = D.webApps;
+    const root = $("#appsBody");
+    if (!W || !root) return;
+    root.appendChild(el("div", { class: "page-head" }, [
+      el("p", { class: "chapter-no" }, W.kicker),
+      el("h2", { class: "page-title" }, W.title),
+      el("p", { class: "page-lead" }, W.lead)
+    ]));
+    root.appendChild(el("ul", { class: "app-promise" }, W.promise.map((p, i) => el("li", { class: "reveal", style: `--d:${i}` }, [
+      el("b", null, p.title), el("span", null, p.text)
+    ]))));
+    root.appendChild(el("nav", { class: "app-switch", "aria-label": "웹앱 바로가기" }, APPS.map((app) => el("a", { href: `#apps/${app.id}`, class: `app-switch--${app.id}` }, [
+      appIcon(app.id, 44),
+      el("span", null, [el("small", null, `APP ${app.no} · ${app.category}`), el("b", null, app.name)]),
+      el("span", { class: "arrow", "aria-hidden": "true" }, "↓")
+    ]))));
+
+    APPS.forEach((app, i) => {
+      const art = el("article", { class: `app-feature app-feature--${app.id}${i % 2 ? " is-flip" : ""}`, id: anchorId("apps", app.id), "aria-labelledby": `appName-${app.id}` });
+      // 1) 소개 + 기기 목업
+      art.appendChild(el("div", { class: "app-feature-hero" }, [
+        el("a", { class: "app-stage reveal", href: app.url, target: "_blank", rel: "noopener", "aria-label": `${app.name} 화면 미리보기 (새 창에서 열기)` }, [
+          el("span", { class: "app-stage-blob", "aria-hidden": "true" }),
+          el("span", { class: "device-laptop" }, [el("span", { class: "device-screen" }, safeImg(app.shotDesktop, ""))]),
+          el("span", { class: "device-phone" }, [el("span", { class: "device-screen" }, safeImg(app.shotMobile, ""))])
+        ]),
+        el("div", { class: "app-intro reveal", style: "--d:1" }, [
+          el("p", { class: "app-kicker" }, `APP ${app.no} · ${app.category}`),
+          el("h3", { class: "app-name", id: `appName-${app.id}` }, [appIcon(app.id, 60), el("span", null, app.name)]),
+          el("p", { class: "app-tagline" }, app.tagline),
+          el("p", { class: "app-desc" }, app.desc),
+          el("dl", { class: "app-meta" }, [
+            el("div", null, [el("dt", null, "대상"), el("dd", null, app.target)]),
+            el("div", null, [el("dt", null, "기기"), el("dd", null, "태블릿 · 휴대폰 · 컴퓨터")]),
+            el("div", null, [el("dt", null, "이용"), el("dd", null, "무료 · 로그인 없음")])
+          ]),
+          el("div", { class: "app-actions" }, [launchBtn(app, "바로 시작하기", "app-btn--xl"), copyBtn(app), qrBtn(app)]),
+          el("button", { class: "app-qr-mini", type: "button", onclick: (e) => openQr(app, e.currentTarget) }, [
+            el("img", { src: app.qr, alt: "", width: "72", height: "72", loading: "lazy" }),
+            el("span", null, [el("b", null, "교실에서는 QR로"), "태블릿 카메라로 찍으면 바로 열려요. 누르면 크게 보여요."])
+          ])
+        ])
+      ]));
+
+      // 2) 할 수 있는 것
+      art.appendChild(el("section", { class: "app-sec" }, [
+        el("h4", { class: "app-sec-title" }, "할 수 있는 것"),
+        el("ol", { class: "app-features", style: `--cols:${app.features.length % 3 === 0 ? 3 : 4}` }, app.features.map((f, k) => el("li", { class: "reveal", style: `--d:${k % 3}` }, [
+          el("span", { class: "app-feature-no", "aria-hidden": "true" }, String(k + 1).padStart(2, "0")),
+          el("b", null, f.title), el("span", null, f.text)
+        ])))
+      ]));
+
+      // 3) 수준 + 사용 순서
+      art.appendChild(el("div", { class: "app-sec app-sec--split" }, [
+        el("section", null, [
+          el("h4", { class: "app-sec-title" }, `${app.levels.length}단계 수준`),
+          el("ol", { class: "app-levels", style: `--n:${app.levels.length}` }, app.levels.map((lv, k) => el("li", { style: `--k:${k}` }, [
+            el("span", { class: "lv-name" }, lv.name),
+            el("b", null, lv.label),
+            el("span", { class: "lv-ex" }, lv.example)
+          ])))
+        ]),
+        el("section", null, [
+          el("h4", { class: "app-sec-title" }, "이렇게 써요"),
+          el("ol", { class: "app-steps" }, app.steps.map((st, k) => el("li", null, [
+            el("span", { class: "step-who" }, /^\d+$/.test(st.who) ? `STEP ${st.who}` : st.who),
+            el("span", null, st.text)
+          ])))
+        ])
+      ]));
+
+      // 4) 맛보기
+      const demo = app.demo && app.demo.type === "trace" ? traceDemo(app) : app.demo && app.demo.type === "quiz" ? quizDemo(app) : null;
+      if (demo) art.appendChild(el("section", { class: "app-try" }, [
+        el("div", { class: "app-try-copy" }, [
+          el("p", { class: "app-kicker" }, "여기서 맛보기"),
+          el("h4", { class: "app-try-title" }, app.demo.type === "trace" ? "연한 글씨를 따라 써 보세요" : "바른 말을 골라 보세요"),
+          el("p", null, app.demo.type === "trace"
+            ? "손가락, 펜, 마우스로 글씨 위를 따라 쓰고 ‘다 썼어요’를 눌러 보세요. 진짜 앱에서는 수준별 문장 100개와 칭찬 스티커, 학습 기록이 기다려요."
+            : "맛보기 문제 3개예요. 진짜 퀴즈에는 수준별 90문항과 점수, 오답 노트가 있어요."),
+          launchBtn(app, "진짜 앱에서 해 보기")
+        ]),
+        demo
+      ]));
+      art.appendChild(el("p", { class: "app-tip" }, [el("b", null, "TIP"), app.tip]));
+      root.appendChild(art);
+    });
+  }
+
+  // 맛보기 1: 따라 쓰기 (캔버스)
+  function traceDemo(app) {
+    const sentence = app.demo.sentence;
+    const colors = [["검정", "#1F2421"], ["파랑", "#2E5C9A"], ["빨강", "#C2452D"], ["초록", "#3B7A4A"]];
+    let color = colors[0][1], strokes = [], cur = null, dpr = 1;
+    const words = sentence.replace(/[.!?]/g, "").split(/\s+/);
+    const guide = el("div", { class: "trace-guide", "aria-hidden": "true" });
+    words.forEach((w, wi) => {
+      if (wi) guide.appendChild(el("span", { class: "trace-gap" }));
+      Array.from(w).forEach((ch) => guide.appendChild(el("span", { class: "trace-cell" }, ch)));
+    });
+    const canvas = el("canvas", { class: "trace-canvas", role: "img", "aria-label": `따라 쓰기 칸: ${sentence}` });
+    const pad = el("div", { class: "trace-pad" }, [guide, canvas]);
+    const ctx = canvas.getContext("2d");
+    const feedback = el("p", { class: "trace-feedback", "aria-live": "polite" });
+    const wrap = el("div", { class: "trace" });
+
+    const lineW = () => Math.max(5, canvas.clientHeight * 0.075);
+    function seg(c, a, b) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.strokeStyle = c; ctx.lineWidth = lineW(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(a[0] * w, a[1] * h); ctx.lineTo(b[0] * w, b[1] * h); ctx.stroke();
+    }
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      strokes.forEach((s) => { if (s.p.length === 1) seg(s.c, s.p[0], s.p[0]); for (let i = 1; i < s.p.length; i++) seg(s.c, s.p[i - 1], s.p[i]); });
+    }
+    function fit() {
+      const r = pad.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redraw();
+    }
+    if ("ResizeObserver" in window) new ResizeObserver(fit).observe(pad); else window.addEventListener("resize", fit);
+    const pos = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      if (!canvas.width) fit();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      wrap.classList.remove("is-done"); feedback.textContent = "";
+      cur = { c: color, p: [pos(e)] }; strokes.push(cur); seg(cur.c, cur.p[0], cur.p[0]);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!cur) return;
+      const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (list.length ? list : [e]).forEach((pe) => { const p = pos(pe); const last = cur.p[cur.p.length - 1]; cur.p.push(p); seg(cur.c, last, p); });
+    });
+    const end = () => { cur = null; };
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+
+    const colorBtns = colors.map(([name, c], i) => el("button", {
+      class: "trace-color", type: "button", style: `--c:${c}`, "aria-label": `${name} 색`, "aria-pressed": i === 0 ? "true" : "false",
+      onclick: (e) => { color = c; colorBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); }
+    }));
+    const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    const listen = canSpeak ? el("button", { class: "trace-listen", type: "button", onclick: () => {
+      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sentence); u.lang = "ko-KR"; u.rate = 0.85; window.speechSynthesis.speak(u); } catch (err) { /* noop */ }
+    } }, [iconSvg("speaker"), el("span", null, "듣기")]) : null;
+
+    appendChildren(wrap, [
+      el("div", { class: "trace-head" }, [
+        el("span", { class: "trace-heart", "aria-hidden": "true" }, "♥"),
+        el("p", { class: "trace-sentence" }, sentence),
+        listen
+      ]),
+      pad,
+      el("div", { class: "trace-tools" }, [
+        el("div", { class: "trace-colors", role: "group", "aria-label": "펜 색" }, colorBtns),
+        el("button", { class: "trace-clear", type: "button", onclick: () => { strokes = []; redraw(); wrap.classList.remove("is-done"); feedback.textContent = ""; } }, "지우기"),
+        el("button", { class: "trace-done", type: "button", onclick: () => {
+          if (!strokes.length) { feedback.textContent = "연한 글씨 위를 먼저 따라 써 보세요."; return; }
+          wrap.classList.remove("is-done"); void wrap.offsetWidth; wrap.classList.add("is-done");
+          feedback.textContent = "참 잘했어요! 칭찬 스티커를 받았어요.";
+        } }, "다 썼어요")
+      ]),
+      feedback,
+      el("span", { class: "trace-sticker", "aria-hidden": "true" }, [el("span", { class: "star" }, "★"), "참 잘했어요!"])
+    ]);
+    return wrap;
+  }
+
+  // 맛보기 2: 맞춤법 퀴즈
+  function quizDemo(app) {
+    const qs = app.demo.questions;
+    let i = 0;
+    const box = el("div", { class: "quiz-demo", "aria-live": "polite" });
+    function render() {
+      box.textContent = "";
+      if (i >= qs.length) {
+        appendChildren(box, [
+          el("p", { class: "quiz-end-badge", "aria-hidden": "true" }, "★"),
+          el("p", { class: "quiz-end-title" }, "맛보기 끝! 잘했어요."),
+          el("p", { class: "quiz-end-text" }, "진짜 퀴즈에는 수준별 90문항과 점수, 오답 노트가 있어요."),
+          el("div", { class: "quiz-end-actions" }, [
+            launchBtn(app, "진짜 퀴즈 풀기"),
+            el("button", { class: "app-btn app-btn--line", type: "button", onclick: () => { i = 0; render(); } }, "처음부터")
+          ])
+        ]);
+        return;
+      }
+      const q = qs[i];
+      const blank = el("span", { class: "quiz-blank" }, " ");
+      const feedback = el("p", { class: "quiz-feedback" });
+      const tip = el("div", { class: "quiz-tip", hidden: true }, [el("b", null, "기억 팁"), el("span", null, q.tip)]);
+      const next = el("button", { class: "app-btn app-btn--launch quiz-next", type: "button", hidden: true, onclick: () => { i++; render(); } }, i === qs.length - 1 ? "결과 보기" : "다음 문제");
+      const opts = q.options.map((o, k) => el("button", { class: "quiz-opt", type: "button", onclick: (e) => {
+        const b = e.currentTarget;
+        if (k === q.answer) {
+          b.classList.add("is-correct");
+          opts.forEach((x) => { x.disabled = true; });
+          blank.textContent = o; blank.classList.add("is-filled");
+          feedback.textContent = "정답이에요!"; feedback.className = "quiz-feedback is-good";
+          tip.hidden = false; next.hidden = false; next.focus({ preventScroll: true });
+        } else {
+          b.classList.add("is-wrong"); b.disabled = true;
+          feedback.textContent = "아쉬워요. 다시 골라 볼까요?"; feedback.className = "quiz-feedback is-bad";
+          tip.hidden = false;
+        }
+      } }, o));
+      appendChildren(box, [
+        el("div", { class: "quiz-top" }, [el("span", { class: "quiz-level" }, q.level), el("span", null, `${i + 1} / ${qs.length}`)]),
+        el("p", { class: "quiz-sentence" }, [q.before, blank, q.after]),
+        el("div", { class: "quiz-options", style: `--n:${q.options.length}` }, opts),
+        feedback, tip, next
+      ]);
+    }
+    render();
+    return box;
+  }
+
   /* =========================================================
    * 푸터
    * ========================================================= */
@@ -735,6 +1097,12 @@
     $("#footerYear").textContent = D.meta.year;
     const ci = $("#footerCi");
     D.meta.ci.forEach((c) => ci.appendChild(safeImg(c.src, c.alt)));
+    // 브랜드·기관 로고 줄 아래에 웹앱 바로가기 줄을 따로 둠
+    const inner = ci.closest(".footer-inner");
+    if (APPS.length && inner) inner.parentElement.insertBefore(el("div", { class: "footer-apps" }, [
+      el("a", { class: "footer-apps-title", href: "#apps" }, "연구회 웹앱"),
+      ...APPS.map((app) => el("a", { href: app.url, target: "_blank", rel: "noopener" }, [app.name, el("span", { class: "sr-only" }, " (새 창에서 열림)")]))
+    ]), inner.nextSibling);
   }
 
   /* =========================================================
@@ -828,6 +1196,11 @@
     idx("results", "suggestions", `연구 결과 › ${D.results.suggestions.title}`, D.results.suggestions.items);
     D.galleryGroups.filter((g) => g.id !== "all").forEach((g) => idx("gallery", g.id, "갤러리", g.label));
     D.members.forEach((m) => idx("members", null, "회원", `${m.name} ${m.position} · ${m.org} · ${m.role}`));
+    APPS.forEach((app) => {
+      idx("apps", app.id, `연구회 웹앱 › ${app.name}`, [`${app.name} · ${app.category}`, app.tagline, app.desc, app.target]);
+      app.features.forEach((f) => idx("apps", app.id, `연구회 웹앱 › ${app.name}`, `${f.title}: ${f.text}`));
+      app.levels.forEach((lv) => idx("apps", app.id, `연구회 웹앱 › ${app.name} › 수준`, `${lv.name} ${lv.label} ${lv.example}`));
+    });
   }
 
   function initSearch() {
@@ -1049,6 +1422,9 @@
   function init() {
     renderNav();
     renderHome();
+    renderHomeApps();
+    renderApps();
+    initQrDialog();
     renderAbout();
     renderTheme();
     renderPrograms();
@@ -1058,7 +1434,7 @@
     renderFooter();
     initSearch();
     // 페이지 머리 배경 워드(영문 장식)
-    const words = { about: "About", theme: "Theme", programs: "Programs", results: "Results", gallery: "Gallery", members: "Members" };
+    const words = { apps: "Apps", about: "About", theme: "Theme", programs: "Programs", results: "Results", gallery: "Gallery", members: "Members" };
     Object.entries(words).forEach(([v, w]) => { const h = $(`#view-${v} .page-head`); if (h) h.setAttribute("data-num", w); });
     initInteractions();
     window.addEventListener("hashchange", route);

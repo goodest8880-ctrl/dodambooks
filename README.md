@@ -26,3 +26,4 @@
 - 문구 수정: `data.js`에서 해당 문장을 찾아 고칩니다.
 - 사진 추가: `images/`에 파일을 넣고 `data.js`의 `gallery` 배열에 `{ src: "./images/파일명.jpg", group: "분류", caption: "설명" }`을 한 줄 추가합니다.
 - 색 변경: `style.css` 맨 위 `--primary`, `--accent` 값을 바꿉니다.
+- 웹앱 추가·수정: `data.js`의 `webApps.items`에 이름, 주소(`url`), 미리보기 이미지(`shotDesktop`, `shotMobile`), QR(`qr`)을 적습니다. 메뉴의 ‘연구회 웹앱’ 화면, 홈 바로 실행 카드, 푸터 링크, 검색에 자동으로 반영됩니다.

@@ -87,6 +87,7 @@
         </div>
         <div class="container hero-grid">
           <div class="hero-copy">
+            <a class="hero-news reveal" id="heroNews" href="#apps"></a>
             <p class="eyebrow reveal" id="heroEyebrow"></p>
             <h1 class="hero-title" id="homeTitle"></h1>
             <p class="hero-desc reveal" id="heroDesc" style="--d:4"></p>
@@ -105,6 +106,20 @@
         <ol class="sr-only" id="heroFlow"></ol>
         <div class="marquee-track" id="marqueeTrack" aria-hidden="true"></div>
       </div>
+
+      <!-- 연구회가 개발한 웹앱 (바로 실행) -->
+      <section class="apps-band" id="home-apps" aria-labelledby="homeAppsTitle">
+        <div class="apps-band-bg" aria-hidden="true"></div>
+        <div class="container">
+          <header class="apps-band-head reveal">
+            <p class="apps-band-kicker"><span class="new-badge">NEW</span>연구회가 직접 만든 웹앱</p>
+            <h2 class="apps-band-title" id="homeAppsTitle">수업에 바로 쓰는 도담북스 웹앱</h2>
+            <p class="apps-band-lead">로그인 없이, 누구나 무료로. 태블릿 · 휴대폰 · 컴퓨터에서 바로 열려요.</p>
+            <a class="apps-band-more" href="#apps">웹앱 자세히 보기</a>
+          </header>
+          <div class="apps-band-grid" id="homeApps"></div>
+        </div>
+      </section>
 
       <!-- 강조 1: 대표 수업 카드뉴스 -->
       <section class="home-block container" id="home-lesson" aria-labelledby="homeLessonTitle">
@@ -154,6 +169,11 @@
           <div class="year-grid" id="homeYear"></div>
         </div>
       </section>
+    </section>
+
+    <!-- 연구회가 개발한 웹앱 -->
+    <section class="view" id="view-apps" data-view="apps" hidden>
+      <div class="container" id="appsBody"></div>
     </section>
 
     <!-- Ⅰ. 연구회 소개 -->
@@ -243,6 +263,23 @@
 
   <!-- 커서 (마우스 환경 전용) -->
   <div class="cursor" id="cursor" aria-hidden="true"></div>
+
+  <!-- ================= QR 크게 보기 (교실 화면용) ================= -->
+  <dialog class="qr-dialog" id="qrDialog" aria-labelledby="qrTitle">
+    <div class="qr-dialog-inner">
+      <p class="qr-dialog-kicker">태블릿 · 휴대폰 카메라로 찍어 보세요</p>
+      <h2 class="qr-dialog-title" id="qrTitle"></h2>
+      <img class="qr-dialog-img" id="qrImg" alt="" width="320" height="320">
+      <p class="qr-dialog-url" id="qrUrl"></p>
+      <div class="qr-dialog-actions">
+        <a class="app-btn app-btn--launch" id="qrOpen" href="#" target="_blank" rel="noopener">바로 열기</a>
+        <button class="app-btn app-btn--line" id="qrClose" type="button">닫기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 알림 (링크 복사 등) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- ================= 라이트박스 ================= -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>

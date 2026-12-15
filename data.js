@@ -26,6 +26,7 @@ const SITE_DATA = {
   /* ---------- 탭 내비게이션 ---------- */
   nav: [
     { id: "home",     label: "홈" },
+    { id: "apps",     label: "연구회 웹앱", badge: "NEW" },
     { id: "about",    label: "연구회 소개" },
     { id: "theme",    label: "활동 주제" },
     { id: "programs", label: "프로그램" },
@@ -36,6 +37,7 @@ const SITE_DATA = {
 
   /* ---------- 서점형 카테고리 바 (헤더 아래) ---------- */
   lnb: [
+    { label: "연구회 웹앱",     href: "#apps",               pill: true },
     { label: "대표 수업",       href: "#home/lesson",        accent: true },
     { label: "프로그램 서가",   href: "#programs/list" },
     { label: "수업 사례 나눔",  href: "#programs/sharing" },
@@ -61,6 +63,95 @@ const SITE_DATA = {
       coverPhoto: "./images/cardnews-cover.jpg",      // 표지 카드 배경 (학생 그림책 사진, 가로 회전본)
       outcomePhoto: "./images/picturebook-02.jpg"     // 결과물 카드 사진
     }
+  },
+
+  /* =========================================================
+   * 연구회가 개발한 웹앱 (외부 링크)
+   * ========================================================= */
+  webApps: {
+    title: "연구회가 개발한 웹앱",
+    kicker: "Web Apps · 연구회 개발",
+    lead: "도담북스 연구회 선생님들이 수업에서 바로 쓰려고 직접 만든 웹앱입니다. 설치나 로그인 없이 태블릿, 휴대폰, 컴퓨터에서 무료로 열려요.",
+    promise: [
+      { title: "로그인 없이 바로", text: "회원가입도 설치도 필요 없어요" },
+      { title: "누구나 무료",      text: "학교와 가정 어디서나 써요" },
+      { title: "모든 기기에서",    text: "태블릿 · 휴대폰 · 컴퓨터" },
+      { title: "기록은 내 기기에", text: "학생 정보가 밖으로 나가지 않아요" }
+    ],
+    items: [
+      {
+        id: "pilsa",
+        no: "01",
+        name: "도담북스 필사노트",
+        category: "한글 따라 쓰기",
+        tagline: "좋은 문장을 손가락이나 펜으로 또박또박 따라 써요",
+        desc: "수준에 맞는 문장을 소리로 읽어 주고, 다 쓰면 칭찬 스티커를 줘요. 같은 문장을 A4 학습지로 인쇄해 연필로도 써요.",
+        url: "https://goodest8880-ctrl.github.io/ttobak-pilsa/#/intro",
+        target: "특수학교 · 특수학급 학생",
+        shotDesktop: "./images/app-pilsa-desktop.jpg",
+        shotMobile: "./images/app-pilsa-mobile.jpg",
+        qr: "./images/qr-pilsa.svg",
+        features: [
+          { title: "수준별 문장 100개",       text: "낱말부터 시까지 네 단계로 나눈 문장. 우리 반 문장도 넣을 수 있어요." },
+          { title: "손가락과 펜으로 따라 쓰기", text: "연한 글씨 위에 따라 쓰거나 빈칸에 보고 써요. 손바닥이 닿아도 괜찮아요." },
+          { title: "소리로 읽어 주기",        text: "문장을 소리로 들려줘서 글을 다 읽지 못해도 혼자 시작해요." },
+          { title: "칭찬과 스티커",           text: "한 문장을 다 쓰면 이름을 불러 칭찬하고 스티커를 줘요." },
+          { title: "A4 학습지 인쇄",          text: "고른 문장으로 따라 쓰기 학습지를 만들고 PDF로도 저장해요." },
+          { title: "학습 기록",               text: "학생이 쓴 글씨가 날짜별로 남고, 표로 저장하거나 인쇄해요." }
+        ],
+        levels: [
+          { name: "새싹", label: "낱말",       example: "우유, 나무, 바다" },
+          { name: "꽃",   label: "짧은 문장",  example: "안녕하세요." },
+          { name: "나무", label: "좋은 문장",  example: "천천히 해도 괜찮아요." },
+          { name: "열매", label: "긴 글 · 시", example: "가는 말이 고와야 오는 말이 곱다." }
+        ],
+        steps: [
+          { who: "선생님", text: "학교와 학생을 정해요. 학생마다 별명, 그림, 수준을 골라 둬요." },
+          { who: "학생",   text: "이름 카드를 누르고 문장을 들은 뒤 연한 글씨를 따라 써요." },
+          { who: "함께",   text: "날짜별 기록을 보고, 같은 문장을 A4 학습지로 다시 써요." }
+        ],
+        tip: "태블릿 홈 화면에 추가하면 앱처럼 화면 가득 열려요.",
+        demo: { type: "trace", sentence: "나는 소중해요." }
+      },
+      {
+        id: "quiz",
+        no: "02",
+        name: "맞춤법 쑥쑥 퀴즈",
+        category: "맞춤법 퀴즈",
+        tagline: "헷갈리는 맞춤법, 이유를 알면 쑥쑥 자라요",
+        desc: "빈칸에 들어갈 바른 말을 고르면, 왜 그런지와 오래 기억하는 팁을 바로 알려 줘요. 점수와 오답 노트는 별명으로 이 기기에 저장돼요.",
+        url: "https://goodest8880-ctrl.github.io/spelling-quiz/",
+        target: "초등 저학년 ~ 중학생",
+        shotDesktop: "./images/app-quiz-desktop.jpg",
+        shotMobile: "./images/app-quiz-mobile.jpg",
+        qr: "./images/qr-quiz.svg",
+        features: [
+          { title: "수준별 90문항",     text: "초등 저학년, 초등 고학년, 중학생 단계마다 30문항씩 들어 있어요." },
+          { title: "이유와 기억 팁",    text: "답을 고르면 왜 그런지와 오래 기억하는 팁을 바로 보여 줘요." },
+          { title: "점수와 오답 노트",  text: "별명으로 점수와 틀린 문제를 저장해 다시 풀어 봐요." },
+          { title: "문제 수 고르기",    text: "10문제, 20문제, 30문제 중에서 수업 시간에 맞게 골라요." }
+        ],
+        levels: [
+          { name: "새싹", label: "초등 저학년", example: "받침, 겹받침, 소리와 다른 글자" },
+          { name: "줄기", label: "초등 고학년", example: "되/돼, 안/않, 사이시옷, 띄어쓰기" },
+          { name: "나무", label: "중학생",      example: "로서/로써, 한자어, 기본형 찾기" }
+        ],
+        steps: [
+          { who: "1", text: "별명을 써요. 점수와 오답 노트가 이 기기에 저장돼요." },
+          { who: "2", text: "문제 수를 골라요. 10문제, 20문제, 30문제가 있어요." },
+          { who: "3", text: "수준을 골라 시작해요. 틀려도 이유와 팁을 바로 알려 줘요." }
+        ],
+        tip: "수업 시작 전 5분, 10문제로 가볍게 몸풀기를 해 보세요.",
+        demo: {
+          type: "quiz",
+          questions: [
+            { level: "새싹 단계 · 받침",   before: "넘어져서 ", after: "에서 피가 났어요.",       options: ["무릅", "무릎", "무릂"], answer: 1, tip: "무릎에 피가 나면 아프니까 받침은 ㅍ!" },
+            { level: "줄기 단계 · 되/돼",  before: "숙제를 다 하면 놀아도 ", after: ".",           options: ["돼요", "되요"],         answer: 0, tip: "‘되어요’를 줄이면 ‘돼요’. 자리에 ‘되어’를 넣어 말이 되면 ‘돼’를 써요." },
+            { level: "나무 단계 · 로서/로써", before: "나는 학생", after: " 최선을 다했어요.",       options: ["으로써", "으로서"],     answer: 1, tip: "자격이나 신분을 말할 때는 ‘로서’, 도구나 수단을 말할 때는 ‘로써’예요." }
+          ]
+        }
+      }
+    ]
   },
 
   /* =========================================================
