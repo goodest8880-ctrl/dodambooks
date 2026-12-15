@@ -966,10 +966,10 @@
     const feedback = el("p", { class: "trace-feedback", "aria-live": "polite" });
     const wrap = el("div", { class: "trace" });
 
-    const lineW = () => Math.max(5, canvas.clientHeight * 0.075);
+    let lineW = 7; // 칸 크기에 맞춘 펜 굵기 (fit에서 다시 잼)
     function seg(c, a, b) {
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      ctx.strokeStyle = c; ctx.lineWidth = lineW(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = c; ctx.lineWidth = lineW; ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.beginPath(); ctx.moveTo(a[0] * w, a[1] * h); ctx.lineTo(b[0] * w, b[1] * h); ctx.stroke();
     }
     function redraw() {
@@ -977,11 +977,13 @@
       strokes.forEach((s) => { if (s.p.length === 1) seg(s.c, s.p[0], s.p[0]); for (let i = 1; i < s.p.length; i++) seg(s.c, s.p[i - 1], s.p[i]); });
     }
     function fit() {
-      const r = pad.getBoundingClientRect();
+      const r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cell = guide.querySelector(".trace-cell");
+      lineW = Math.max(4, (cell ? cell.getBoundingClientRect().width : r.height) * 0.11);
       redraw();
     }
     if ("ResizeObserver" in window) new ResizeObserver(fit).observe(pad); else window.addEventListener("resize", fit);
@@ -989,7 +991,9 @@
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button > 0) return;
       e.preventDefault();
-      if (!canvas.width) fit();
+      // ResizeObserver가 없거나 늦게 온 기기(구형 태블릿 등)에서도 첫 획 전에 크기를 맞춤
+      const r = canvas.getBoundingClientRect();
+      if (r.width && canvas.width !== Math.round(r.width * Math.min(window.devicePixelRatio || 1, 2))) fit();
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
       wrap.classList.remove("is-done"); feedback.textContent = "";
       cur = { c: color, p: [pos(e)] }; strokes.push(cur); seg(cur.c, cur.p[0], cur.p[0]);

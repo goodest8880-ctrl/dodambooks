@@ -1244,6 +1244,10 @@ mark { background: linear-gradient(transparent 55%, var(--glow) 55%); color: inh
   .device-phone { padding: 5px; border-radius: 18px; }
   .device-phone .device-screen { border-radius: 13px; }
   .app-stage::after { display: none; }
+  /* 휴대폰: 낱말마다 줄을 바꿔 손가락으로 쓰기 좋게 칸을 키움 */
+  .trace-guide { flex-wrap: wrap; padding: 12px; }
+  .trace-gap { flex: 0 0 100%; height: 10px; }
+  .trace-cell { flex: 0 0 25%; max-width: 76px; font-size: min(2.75rem, 16cqi); }
 }
 
 @media (prefers-reduced-motion: reduce) {
